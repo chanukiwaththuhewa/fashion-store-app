@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/product_models.dart';
-import 'cart_screen.dart';
-
+import '../models/cart_manager.dart'; 
 
 class ProductDetailPage extends StatefulWidget {
   final Product product;
@@ -35,20 +34,26 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            // Product Image
+            
             Container(
               height: 400,
               width: double.infinity,
-              decoration: BoxDecoration(
-                image: DecorationImage(
-                  image: AssetImage('assets/${widget.product.imageUrl}'),
-                  fit: BoxFit.cover,
-                ),
-              ),
+              color: Colors.grey[200],
+            
+              child: widget.product.imageUrl.startsWith('http')
+                  ? Image.network(
+                      widget.product.imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (c, e, s) => const Icon(Icons.broken_image, size: 100),
+                    )
+                  : Image.asset(
+                      'assets/${widget.product.imageUrl}',
+                      fit: BoxFit.cover,
+                      errorBuilder: (c, e, s) => const Icon(Icons.image_not_supported, size: 100),
+                    ),
             ),
             const SizedBox(height: 20),
 
-            
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Column(
@@ -59,7 +64,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    widget.product.price,
+                    "Rs. ${widget.product.price}", // Added currency prefix
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 15),
@@ -72,13 +77,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               ),
             ),
 
-            
             const SizedBox(height: 20),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 25),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Text("size", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                child: Text("Size", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               ),
             ),
             const SizedBox(height: 10),
@@ -91,7 +95,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               ),
             ),
 
-           
             Padding(
               padding: const EdgeInsets.all(30.0),
               child: SizedBox(
@@ -99,9 +102,23 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 height: 60,
                 child: ElevatedButton.icon(
                   onPressed: () {
-                   Navigator.push(
-                     context,
-                      MaterialPageRoute(builder: (context) => const MyCartPage()),
+                    
+                    CartManager.instance.addItem(
+                      CartItem(
+                        name: widget.product.title,
+                        price: double.tryParse(widget.product.price.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 0.0,
+                        image: widget.product.imageUrl,
+                        quantity: 1,
+                      ),
+                    );
+
+                    
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text("Added to cart successfully!"),
+                        backgroundColor: Colors.green,
+                        duration: Duration(seconds: 2),
+                      ),
                     );
                   },
                   icon: const Icon(Icons.shopping_cart_outlined, color: Colors.black),
@@ -128,7 +145,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     return GestureDetector(
       onTap: () => setState(() => selectedSize = size),
       child: Container(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
